@@ -62,6 +62,7 @@ let activeDateField = "start";
 let selectedRoomNumber = "";
 let ownBookedSlotsRequestId = 0;
 let professorNameComposing = false;
+let laboratoryNameComposing = false;
 let activeReservationErrorInput = null;
 
 document
@@ -90,6 +91,31 @@ graduationProfessorInput.addEventListener("input", () => {
 graduationProfessorInput.addEventListener("blur", () => {
   graduationProfessorInput.value = normalizeProfessorName(
     graduationProfessorInput.value
+  );
+});
+
+laboratoryNameInput.addEventListener("compositionstart", () => {
+  laboratoryNameComposing = true;
+});
+
+laboratoryNameInput.addEventListener("compositionend", () => {
+  laboratoryNameComposing = false;
+  laboratoryNameInput.value = sanitizeLaboratoryName(
+    laboratoryNameInput.value
+  );
+});
+
+laboratoryNameInput.addEventListener("input", () => {
+  if (!laboratoryNameComposing) {
+    laboratoryNameInput.value = sanitizeLaboratoryName(
+      laboratoryNameInput.value
+    );
+  }
+});
+
+laboratoryNameInput.addEventListener("blur", () => {
+  laboratoryNameInput.value = normalizeLaboratoryName(
+    laboratoryNameInput.value
   );
 });
 
@@ -225,6 +251,17 @@ function isValidProfessorName(value) {
     Array.from(value).length <= 30 &&
     /^[가-힣a-zA-Z·ㆍ ]+$/.test(value)
   );
+}
+
+function sanitizeLaboratoryName(value) {
+  return String(value ?? "")
+    .replace(/\s*연구실\s*$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .slice(0, 50);
+}
+
+function normalizeLaboratoryName(value) {
+  return sanitizeLaboratoryName(value).trim();
 }
 
 function isValidLaboratoryName(value) {
@@ -805,7 +842,7 @@ function collectReservationValues() {
     graduationProfessor: normalizeProfessorName(
       graduationProfessorInput.value
     ),
-    laboratoryName: laboratoryNameInput.value.trim(),
+    laboratoryName: normalizeLaboratoryName(laboratoryNameInput.value),
     roomNumber: selectedRoomNumber,
     startDate: selectedStartDate,
     endDate: selectedEndDate,
@@ -841,7 +878,7 @@ function collectReservationValues() {
 
   if (!isValidLaboratoryName(values.laboratoryName)) {
     throw createReservationValidationError(
-      "연구실명을 2글자 이상 입력해 주세요.",
+      "연구실 이름 부분을 2글자 이상 입력해 주세요.",
       laboratoryNameInput
     );
   }

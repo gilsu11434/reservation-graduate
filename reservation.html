@@ -93,14 +93,18 @@
 
             <label class="field field-full">
               연구실명
-              <input
-                id="laboratory-name"
-                type="text"
-                maxlength="50"
-                autocomplete="organization"
-                placeholder="예: RF·안테나 연구실"
-                required
-              >
+              <span class="professor-name-input">
+                <input
+                  id="laboratory-name"
+                  type="text"
+                  maxlength="50"
+                  size="8"
+                  autocomplete="off"
+                  aria-label="연구실명"
+                  required
+                >
+                <span class="professor-name-suffix" aria-hidden="true">연구실</span>
+              </span>
             </label>
 
             <fieldset class="field field-full room-fieldset">
@@ -241,6 +245,6 @@
     </div>
   </main>
 
-  <script type="module" src="./scripts/reservation.js?v=20261214-laboratory-name"></script>
+  <script type="module" src="./scripts/reservation.js?v=20261214-fixed-laboratory-suffix"></script>
 </body>
 </html>

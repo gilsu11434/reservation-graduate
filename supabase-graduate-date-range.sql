@@ -312,11 +312,15 @@ begin
       using errcode = '22023';
   end if;
 
-  v_laboratory_name := trim(coalesce(p_laboratory_name, ''));
+  v_laboratory_name := regexp_replace(
+    trim(coalesce(p_laboratory_name, '')),
+    '[[:space:]]*연구실[[:space:]]*$',
+    ''
+  );
 
   if char_length(v_laboratory_name) < 2
     or char_length(v_laboratory_name) > 50 then
-    raise exception '연구실명을 2글자 이상 50글자 이하로 입력해 주세요.'
+    raise exception '연구실 이름 부분을 2글자 이상 50글자 이하로 입력해 주세요.'
       using errcode = '22023';
   end if;
 

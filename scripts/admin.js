@@ -202,6 +202,15 @@ function formatProfessorName(value) {
   return name ? `${name} 교수님` : "-";
 }
 
+function formatLaboratoryName(value) {
+  const name = String(value ?? "")
+    .trim()
+    .replace(/\s*연구실\s*$/, "")
+    .trim();
+
+  return name ? `${name} 연구실` : "-";
+}
+
 function getDateParts(value = new Date()) {
   const parts = seoulDateFormatter.formatToParts(
     new Date(value)
@@ -910,7 +919,10 @@ function openReservationDetails(reservationId) {
           "지도교수님",
           formatProfessorName(reservation.graduation_professor)
         )}
-        ${renderDetailItem("연구실명", reservation.laboratory_name || "-")}
+        ${renderDetailItem(
+          "연구실명",
+          formatLaboratoryName(reservation.laboratory_name)
+        )}
         ${isDateRange
           ? ""
           : renderDetailItem(

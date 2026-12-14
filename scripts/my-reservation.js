@@ -360,6 +360,15 @@ function formatProfessorName(value) {
   return name ? `${name} 교수님` : "-";
 }
 
+function formatLaboratoryName(value) {
+  const name = String(value ?? "")
+    .trim()
+    .replace(/\s*연구실\s*$/, "")
+    .trim();
+
+  return name ? `${name} 연구실` : "-";
+}
+
 function getStatusLabel(status) {
   const labels = {
     documents_pending: "이용 준비",
@@ -535,7 +544,7 @@ function renderReservations() {
             </div>
             <div class="meta-item">
               <span>연구실명</span>
-              <strong>${escapeHtml(reservation.laboratory_name || "-")}</strong>
+              <strong>${escapeHtml(formatLaboratoryName(reservation.laboratory_name))}</strong>
             </div>
             <div class="meta-item">
               <span>지도교수님</span>
