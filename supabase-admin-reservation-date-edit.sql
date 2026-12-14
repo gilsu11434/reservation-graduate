@@ -73,21 +73,8 @@ begin
   end if;
 
   if v_reservation_mode = 'date_range' then
-    if p_end_date - p_start_date > 4 then
-      raise exception '한 번에 최대 연속 평일 5일까지 선택할 수 있습니다.'
-        using errcode = '23514';
-    end if;
-
-    if exists (
-      select 1
-      from generate_series(
-        p_start_date::timestamp,
-        p_end_date::timestamp,
-        interval '1 day'
-      ) as selected_dates(selected_date)
-      where extract(isodow from selected_date) not between 1 and 5
-    ) then
-      raise exception '토요일과 일요일을 포함한 기간은 예약할 수 없습니다.'
+    if p_end_date - p_start_date > 13 then
+      raise exception '한 번에 주말을 포함해 최대 연속 14일(2주)까지 선택할 수 있습니다.'
         using errcode = '23514';
     end if;
 

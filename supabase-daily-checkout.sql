@@ -123,9 +123,8 @@ begin
 
   if p_checkout_date is null
     or p_checkout_date < v_start_date
-    or p_checkout_date > v_end_date
-    or extract(isodow from p_checkout_date) not between 1 and 5 then
-    raise exception '해당 예약에 포함된 평일만 퇴실 처리할 수 있습니다.'
+    or p_checkout_date > v_end_date then
+    raise exception '해당 예약 기간에 포함된 날짜만 퇴실 처리할 수 있습니다.'
       using errcode = '23514';
   end if;
 

@@ -169,11 +169,7 @@ function getReservationDateKeys(reservation) {
     cursor <= endDate && dateKeys.length < 31;
     cursor.setUTCDate(cursor.getUTCDate() + 1)
   ) {
-    const dayOfWeek = cursor.getUTCDay();
-
-    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-      dateKeys.push(utcDateToDateKey(cursor));
-    }
+    dateKeys.push(utcDateToDateKey(cursor));
   }
 
   return dateKeys;

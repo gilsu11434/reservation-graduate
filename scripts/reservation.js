@@ -5,7 +5,7 @@ import {
 } from "./config.js";
 
 const SEOUL_TIME_ZONE = "Asia/Seoul";
-const MAX_RANGE_DAYS = 5;
+const MAX_RANGE_DAYS = 14;
 const ALLOWED_ROOM_NUMBERS = new Set([
   "602", "603", "702", "703", "704", "705", "708"
 ]);
@@ -348,10 +348,6 @@ function getDateValuesInRange(startDate, endDate) {
   return values;
 }
 
-function getDateWeekday(dateValue) {
-  return parseDateValue(dateValue).getUTCDay();
-}
-
 function formatKoreanDate(dateValue) {
   if (!dateValue) {
     return "";
@@ -489,12 +485,6 @@ function getDateStatus(dateValue) {
     return { available: false, label: "예약 기간 외" };
   }
 
-  const weekday = getDateWeekday(dateValue);
-
-  if (weekday === 0 || weekday === 6) {
-    return { available: false, label: "주말 선택 불가" };
-  }
-
   if (!selectedRoomNumber) {
     return { available: false, label: "호실 선택 필요" };
   }
@@ -525,7 +515,7 @@ function validateDateRange(startDate, endDate) {
   if (dates.length > MAX_RANGE_DAYS) {
     return {
       valid: false,
-      message: "한 번에 최대 연속 평일 5일까지 선택할 수 있습니다."
+      message: "한 번에 주말을 포함해 최대 연속 14일(2주)까지 선택할 수 있습니다."
     };
   }
 
@@ -536,7 +526,7 @@ function validateDateRange(startDate, endDate) {
   if (unavailableDate) {
     const unavailableReason = isDateBookedByCurrentUser(unavailableDate)
       ? "이미 본인이 예약한 기간과 겹칩니다. 호실에 관계없이 같은 기간에는 하나의 예약만 신청할 수 있습니다."
-      : "주말이나 예약 기간 외 날짜를 포함하지 않도록 다시 선택해 주세요.";
+      : "예약 가능 기간 밖의 날짜를 포함하지 않도록 다시 선택해 주세요.";
 
     return {
       valid: false,
@@ -983,7 +973,7 @@ reservationForm.addEventListener("submit", async (event) => {
     }
 
     reservationMessage.textContent =
-      "예약 신청이 접수되었습니다. 관리자 승인 대기 중입니다.";
+      "예약이 접수되어 바로 승인되었습니다.";
     reservationMessage.classList.add("success");
 
     reservationForm.reset();

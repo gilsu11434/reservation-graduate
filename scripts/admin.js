@@ -760,7 +760,7 @@ function openReservationDetails(reservationId) {
               ${escapeHtml(formatRoomNumber(reservation.room_number))}
               · ${selectedDateCount}일 기간 예약
             </strong>
-            <small>선택한 평일 기간 동안 이용</small>
+            <small>선택한 예약 기간 동안 이용</small>
           `
           : `
             <span class="admin-detail-date">
@@ -877,7 +877,7 @@ function openReservationDetails(reservationId) {
 
     <section class="admin-detail-section admin-approval-section">
       <div class="admin-detail-section-heading">
-        <h3>예약 승인</h3>
+      <h3>예약 상태</h3>
         <span class="status-badge ${approvalStatus.className}">
           ${escapeHtml(approvalStatus.label)}
         </span>

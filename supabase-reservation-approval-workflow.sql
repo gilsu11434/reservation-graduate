@@ -1,9 +1,9 @@
--- 예약 승인제, 졸업작품 담당 교수, 이용확인서 승인 및 다음 예약 제한을 설정합니다.
+-- 예약 자동 승인, 졸업작품 담당 교수, 이용확인서 승인 및 다음 예약 제한을 설정합니다.
 -- Supabase Dashboard > SQL Editor > New query에서 전체 내용을 한 번 실행하세요.
 
 begin;
 
--- 기존 예약은 바로 승인된 것으로 유지하고, 이 SQL 실행 후 생성되는 예약부터 승인 대기로 시작합니다.
+-- 예약은 관리자 확인 없이 즉시 승인되며 관리자 페이지에는 그대로 표시됩니다.
 alter table public.reservations
 add column if not exists graduation_professor text;
 
@@ -15,7 +15,7 @@ set approval_status = 'approved'
 where approval_status is null;
 
 alter table public.reservations
-alter column approval_status set default 'pending';
+alter column approval_status set default 'approved';
 
 alter table public.reservations
 alter column approval_status set not null;
@@ -28,6 +28,15 @@ add column if not exists approved_at timestamptz;
 
 alter table public.reservations
 add column if not exists approved_by uuid references auth.users(id);
+
+-- 기존 승인 대기 예약도 즉시 승인 상태로 전환합니다.
+update public.reservations
+set
+  approval_status = 'approved',
+  approval_note = null,
+  approved_at = coalesce(approved_at, now()),
+  approved_by = null
+where approval_status = 'pending';
 
 -- 기존 예약은 다음 예약 제한 대상에서 제외하고, 이후 예약부터 보고서 승인을 요구합니다.
 alter table public.reservations
@@ -273,9 +282,9 @@ begin
       using errcode = '23514';
   end if;
 
-  new.approval_status := 'pending';
+  new.approval_status := 'approved';
   new.approval_note := null;
-  new.approved_at := null;
+  new.approved_at := now();
   new.approved_by := null;
   new.report_required := true;
 

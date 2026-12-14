@@ -6,7 +6,7 @@
 
 - `index.html`: 이용 안내
 - `login.html`: 이메일 로그인 및 회원가입
-- `reservation.html`: 지도교수님 연구실, 602·603·702·703·704·705·708호 선택과 최대 5일의 평일 기간 예약
+- `reservation.html`: 지도교수님 연구실, 602·603·702·703·704·705·708호 선택과 주말 포함 최대 14일 기간 예약
 - `my-reservation.html`: 내 예약 기간, 날짜별 안전수칙·당일 퇴실, 이용확인서
 - `admin.html`: 사용자와 전체 예약 관리, 관리자 예약 날짜 변경
 - `suggestions.html`: 제목·가린 작성자 공개, 작성자 삭제 및 비공개 사진 첨부
@@ -14,7 +14,7 @@
 - `scripts`: Supabase 연결과 페이지 기능
 - `supabase-setup.sql`: 빈 Supabase 프로젝트의 기본 테이블·함수·RLS 최초 설치
 - `supabase-reservation-approval-workflow.sql`: 예약·이용확인서 관리자 승인 흐름
-- `supabase-graduate-date-range.sql`: 졸업생용 지도교수·연구실명·호실별 평일 기간 예약 저장 함수와 검증
+- `supabase-graduate-date-range.sql`: 졸업생용 지도교수·연구실명·호실별 주말 포함 기간 예약 저장 함수와 검증
 - `supabase-daily-checkout.sql`: 예약 날짜별 안전수칙 확인과 당일 퇴실 저장 기능
 - `supabase-admin-reservation-date-edit.sql`: 관리자 전용 예약 시작일·종료일 변경 함수
 - `supabase-remove-certificate-requirement.sql`: 수료증 제출·인증 절차 제거 및 기존 예약 상태 전환
@@ -41,7 +41,7 @@
    16. `supabase-admin-reservation-date-edit.sql`
    17. `supabase-remove-certificate-requirement.sql`
 3. 신규 프로젝트에서는 `supabase-fix-usage-reports-created-at.sql`과 `supabase-manual-usage-report-approval.sql`을 실행하지 않습니다.
-   이전 버전에서 `supabase-graduate-date-range.sql`을 이미 실행했다면, 연구실명 저장 컬럼과 최신 예약 함수를 적용하기 위해 최신 파일을 다시 한 번 실행합니다. 기존 예약 데이터는 삭제되지 않습니다.
+   이전 버전에서 SQL을 이미 실행했다면 `supabase-graduate-date-range.sql`, `supabase-admin-reservation-date-edit.sql`, `supabase-daily-checkout.sql`, `supabase-reservation-approval-workflow.sql`을 최신 파일로 다시 실행합니다. 주말 포함 최대 14일 예약과 자동 승인이 적용되며 기존 예약 데이터는 삭제되지 않습니다.
    기존 프로젝트에는 아직 실행하지 않은 최신 기능 SQL만 한 번씩 실행하면 됩니다.
    관리자 날짜 변경 기능을 추가하거나 중복 날짜 변경을 허용할 때는 최신 `supabase-admin-reservation-date-edit.sql`을 한 번 실행합니다.
    수료증 제출·인증 절차를 제거할 때는 `supabase-remove-certificate-requirement.sql`을 한 번 실행합니다.
@@ -61,9 +61,9 @@
 
 ## 승인 진행 방식
 
-1. 다른 사용자끼리는 호실이나 날짜가 겹치는 예약을 신청할 수 있지만, 한 사용자는 호실에 관계없이 같은 기간에 하나의 예약만 신청할 수 있습니다. 예약 상태는 `승인 대기`가 됩니다.
-2. 관리자가 달력의 예약 건을 눌러 예약을 승인하거나 거절하며, 상세화면에서 시작 날짜와 종료 날짜를 변경할 수 있습니다. 날짜 변경 시에도 같은 예약자의 다른 예약 기간과는 겹칠 수 없습니다.
-3. 사용자는 승인된 예약의 이용 종료 후 이용확인서를 제출합니다.
+1. 다른 사용자끼리는 호실이나 날짜가 겹치는 예약을 신청할 수 있지만, 한 사용자는 호실에 관계없이 같은 기간에 하나의 예약만 신청할 수 있습니다.
+2. 새 예약은 관리자 승인 없이 즉시 승인되며 관리자 달력과 상세화면에는 예약정보가 그대로 표시됩니다. 관리자는 상세화면에서 시작 날짜와 종료 날짜를 변경할 수 있습니다.
+3. 사용자는 예약 이용 종료 후 이용확인서를 제출합니다.
 4. 관리자는 이용확인서 파일이 없어도 승인할 수 있으며, 승인하면 사용자는 다음 예약을 신청할 수 있습니다. 승인 취소 시 다음 예약 제한이 다시 적용됩니다.
 5. 이용확인서는 관리자 상세화면에서 바로 보거나 내려받을 수 있습니다.
 
