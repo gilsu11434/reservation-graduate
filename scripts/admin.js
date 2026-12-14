@@ -199,7 +199,7 @@ function formatProfessorName(value) {
     .replace(/\s*교수님\s*$/, "")
     .trim();
 
-  return name ? `${name} 교수님 연구실` : "-";
+  return name ? `${name} 교수님` : "-";
 }
 
 function getDateParts(value = new Date()) {
@@ -910,6 +910,7 @@ function openReservationDetails(reservationId) {
           "지도교수님",
           formatProfessorName(reservation.graduation_professor)
         )}
+        ${renderDetailItem("연구실명", reservation.laboratory_name || "-")}
         ${isDateRange
           ? ""
           : renderDetailItem(
@@ -928,15 +929,9 @@ function openReservationDetails(reservationId) {
           "사용 호실",
           formatRoomNumber(reservation.room_number)
         )}
-        ${renderDetailItem("사용할 장비", reservation.equipment || "없음")}
         ${renderDetailItem(
           "예약 신청 일시",
           formatDateTime(reservation.created_at)
-        )}
-        ${renderDetailItem(
-          "사용 목적",
-          reservation.purpose,
-          "is-full"
         )}
         ${renderDetailItem(
           "예약번호",

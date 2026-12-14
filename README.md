@@ -14,7 +14,7 @@
 - `scripts`: Supabase 연결과 페이지 기능
 - `supabase-setup.sql`: 빈 Supabase 프로젝트의 기본 테이블·함수·RLS 최초 설치
 - `supabase-reservation-approval-workflow.sql`: 예약·이용확인서 관리자 승인 흐름
-- `supabase-graduate-date-range.sql`: 졸업생용 호실별 평일 기간 예약 저장 함수와 검증
+- `supabase-graduate-date-range.sql`: 졸업생용 지도교수·연구실명·호실별 평일 기간 예약 저장 함수와 검증
 - `supabase-daily-checkout.sql`: 예약 날짜별 안전수칙 확인과 당일 퇴실 저장 기능
 - `supabase-admin-reservation-date-edit.sql`: 관리자 전용 예약 시작일·종료일 변경 함수
 - `supabase-remove-certificate-requirement.sql`: 수료증 제출·인증 절차 제거 및 기존 예약 상태 전환
@@ -41,7 +41,7 @@
    16. `supabase-admin-reservation-date-edit.sql`
    17. `supabase-remove-certificate-requirement.sql`
 3. 신규 프로젝트에서는 `supabase-fix-usage-reports-created-at.sql`과 `supabase-manual-usage-report-approval.sql`을 실행하지 않습니다.
-   이전 버전에서 `supabase-graduate-date-range.sql`을 이미 실행했다면, 다른 사용자 간 중복 허용·본인 기간 중복 제한과 최신 호실 목록 적용을 위해 최신 파일을 다시 한 번 실행합니다.
+   이전 버전에서 `supabase-graduate-date-range.sql`을 이미 실행했다면, 연구실명 저장 컬럼과 최신 예약 함수를 적용하기 위해 최신 파일을 다시 한 번 실행합니다. 기존 예약 데이터는 삭제되지 않습니다.
    기존 프로젝트에는 아직 실행하지 않은 최신 기능 SQL만 한 번씩 실행하면 됩니다.
    관리자 날짜 변경 기능을 추가하거나 중복 날짜 변경을 허용할 때는 최신 `supabase-admin-reservation-date-edit.sql`을 한 번 실행합니다.
    수료증 제출·인증 절차를 제거할 때는 `supabase-remove-certificate-requirement.sql`을 한 번 실행합니다.

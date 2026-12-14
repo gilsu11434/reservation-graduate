@@ -357,7 +357,7 @@ function formatProfessorName(value) {
     .replace(/\s*교수님\s*$/, "")
     .trim();
 
-  return name ? `${name} 교수님 연구실` : "-";
+  return name ? `${name} 교수님` : "-";
 }
 
 function getStatusLabel(status) {
@@ -534,8 +534,8 @@ function renderReservations() {
               </strong>
             </div>
             <div class="meta-item">
-              <span>사용 목적</span>
-              <strong>${escapeHtml(reservation.purpose)}</strong>
+              <span>연구실명</span>
+              <strong>${escapeHtml(reservation.laboratory_name || "-")}</strong>
             </div>
             <div class="meta-item">
               <span>지도교수님</span>

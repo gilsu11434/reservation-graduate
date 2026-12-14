@@ -19,10 +19,9 @@ const studentIdInput = document.getElementById("student-id");
 const graduationProfessorInput = document.getElementById(
   "graduation-professor"
 );
+const laboratoryNameInput = document.getElementById("laboratory-name");
 const roomNumberInput = document.getElementById("room-number");
 const roomButtons = document.querySelectorAll("[data-room-number]");
-const equipmentInput = document.getElementById("equipment");
-const purposeInput = document.getElementById("purpose");
 const rulesAgreedInput = document.getElementById("rules-agreed");
 const reservationMessage = document.getElementById("reservation-message");
 
@@ -228,8 +227,9 @@ function isValidProfessorName(value) {
   );
 }
 
-function isValidDescriptiveText(value) {
-  return (value.match(/[가-힣a-zA-Z]/g) ?? []).length >= 2;
+function isValidLaboratoryName(value) {
+  const length = Array.from(String(value ?? "").trim()).length;
+  return length >= 2 && length <= 50;
 }
 
 function normalizeEmail(value) {
@@ -805,9 +805,8 @@ function collectReservationValues() {
     graduationProfessor: normalizeProfessorName(
       graduationProfessorInput.value
     ),
+    laboratoryName: laboratoryNameInput.value.trim(),
     roomNumber: selectedRoomNumber,
-    equipment: equipmentInput.value.trim(),
-    purpose: purposeInput.value.trim(),
     startDate: selectedStartDate,
     endDate: selectedEndDate,
     rulesAgreed: rulesAgreedInput.checked
@@ -840,24 +839,17 @@ function collectReservationValues() {
     );
   }
 
+  if (!isValidLaboratoryName(values.laboratoryName)) {
+    throw createReservationValidationError(
+      "연구실명을 2글자 이상 입력해 주세요.",
+      laboratoryNameInput
+    );
+  }
+
   if (!ALLOWED_ROOM_NUMBERS.has(values.roomNumber)) {
     throw createReservationValidationError(
       "사용할 호실을 선택해 주세요.",
       roomButtons[0]
-    );
-  }
-
-  if (!isValidDescriptiveText(values.equipment)) {
-    throw createReservationValidationError(
-      "사용할 장비를 두 글자 이상 입력해 주세요. 장비가 없으면 '없음'이라고 입력해 주세요.",
-      equipmentInput
-    );
-  }
-
-  if (!isValidDescriptiveText(values.purpose)) {
-    throw createReservationValidationError(
-      "사용 목적을 두 글자 이상 입력해 주세요.",
-      purposeInput
     );
   }
 
@@ -941,9 +933,8 @@ reservationForm.addEventListener("submit", async (event) => {
         p_department: values.department,
         p_student_id: values.studentId,
         p_graduation_professor: values.graduationProfessor,
+        p_laboratory_name: values.laboratoryName,
         p_room_number: Number(values.roomNumber),
-        p_purpose: values.purpose,
-        p_equipment: values.equipment,
         p_start_date: values.startDate,
         p_end_date: values.endDate,
         p_rules_agreed: values.rulesAgreed

@@ -31,6 +31,9 @@ alter table public.reservations
 add column if not exists graduation_professor text;
 
 alter table public.reservations
+add column if not exists laboratory_name text;
+
+alter table public.reservations
 add column if not exists room_number smallint;
 
 -- 기존 호실 예약은 보존하되, 신규 예약과 호실 변경에는 최신 목록만 허용합니다.
@@ -209,6 +212,23 @@ on public.reservations
 for each row
 execute function public.enforce_graduate_single_active_period();
 
+-- 이전 버전의 장비·사용 목적 입력 함수를 새 연구실명 입력 함수로 교체합니다.
+drop function if exists public.create_graduate_date_range_reservation(
+  uuid,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  integer,
+  text,
+  text,
+  date,
+  date,
+  boolean
+);
+
 create or replace function public.create_graduate_date_range_reservation(
   p_team_id uuid,
   p_requester_name text,
@@ -217,9 +237,8 @@ create or replace function public.create_graduate_date_range_reservation(
   p_department text,
   p_student_id text,
   p_graduation_professor text,
+  p_laboratory_name text,
   p_room_number integer,
-  p_purpose text,
-  p_equipment text,
   p_start_date date,
   p_end_date date,
   p_rules_agreed boolean
@@ -233,6 +252,7 @@ declare
   v_reservation_id uuid;
   v_requester_email text;
   v_professor_name text;
+  v_laboratory_name text;
   v_room_number smallint;
   v_today date;
   v_start_at timestamptz;
@@ -258,10 +278,8 @@ begin
   if nullif(trim(coalesce(p_requester_name, '')), '') is null
     or nullif(trim(coalesce(p_requester_phone, '')), '') is null
     or nullif(trim(coalesce(p_department, '')), '') is null
-    or nullif(trim(coalesce(p_student_id, '')), '') is null
-    or nullif(trim(coalesce(p_purpose, '')), '') is null
-    or nullif(trim(coalesce(p_equipment, '')), '') is null then
-    raise exception '필수 예약자 정보, 사용할 장비와 사용 목적을 입력해 주세요.'
+    or nullif(trim(coalesce(p_student_id, '')), '') is null then
+    raise exception '필수 예약자 정보를 입력해 주세요.'
       using errcode = '22023';
   end if;
 
@@ -291,6 +309,14 @@ begin
     or char_length(regexp_replace(v_professor_name, '[ ·ㆍ]', '', 'g')) < 2
     or char_length(v_professor_name) > 30 then
     raise exception '지도교수님 이름은 완성형 한글 또는 영문으로 2글자 이상 입력해 주세요. (예: 홍길동)'
+      using errcode = '22023';
+  end if;
+
+  v_laboratory_name := trim(coalesce(p_laboratory_name, ''));
+
+  if char_length(v_laboratory_name) < 2
+    or char_length(v_laboratory_name) > 50 then
+    raise exception '연구실명을 2글자 이상 50글자 이하로 입력해 주세요.'
       using errcode = '22023';
   end if;
 
@@ -358,6 +384,7 @@ begin
     student_id,
     headcount,
     graduation_professor,
+    laboratory_name,
     room_number,
     purpose,
     equipment,
@@ -376,9 +403,10 @@ begin
     trim(p_student_id),
     1,
     v_professor_name,
+    v_laboratory_name,
     v_room_number,
-    trim(p_purpose),
-    trim(p_equipment),
+    '',
+    '',
     v_start_at,
     v_end_at,
     v_end_at,
@@ -412,9 +440,8 @@ revoke all on function public.create_graduate_date_range_reservation(
   text,
   text,
   text,
+  text,
   integer,
-  text,
-  text,
   date,
   date,
   boolean
@@ -428,9 +455,8 @@ grant execute on function public.create_graduate_date_range_reservation(
   text,
   text,
   text,
+  text,
   integer,
-  text,
-  text,
   date,
   date,
   boolean
@@ -452,5 +478,5 @@ commit;
 select
   'function:create_graduate_date_range_reservation' as check_name,
   to_regprocedure(
-    'public.create_graduate_date_range_reservation(uuid,text,text,text,text,text,text,integer,text,text,date,date,boolean)'
+    'public.create_graduate_date_range_reservation(uuid,text,text,text,text,text,text,text,integer,date,date,boolean)'
   ) is not null as installed;

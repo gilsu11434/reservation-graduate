@@ -87,8 +87,20 @@
                   aria-label="지도교수님 이름"
                   required
                 >
-                <span class="professor-name-suffix" aria-hidden="true">교수님 연구실</span>
+                <span class="professor-name-suffix" aria-hidden="true">교수님</span>
               </span>
+            </label>
+
+            <label class="field field-full">
+              연구실명
+              <input
+                id="laboratory-name"
+                type="text"
+                maxlength="50"
+                autocomplete="organization"
+                placeholder="예: RF·안테나 연구실"
+                required
+              >
             </label>
 
             <fieldset class="field field-full room-fieldset">
@@ -114,16 +126,6 @@
               </div>
               <input id="room-number" type="hidden" value="">
             </fieldset>
-
-            <label class="field">
-              사용할 장비
-              <input id="equipment" placeholder="오실로스코프, 컴퓨터, 없음 등" aria-required="true">
-            </label>
-
-            <label class="field field-full">
-              사용 목적
-              <textarea id="purpose" placeholder="프로젝트와 사용 목적을 작성해 주세요." aria-required="true"></textarea>
-            </label>
 
             <div class="field field-full reservation-calendar-field">
               <div class="reservation-date-heading">
@@ -239,6 +241,6 @@
     </div>
   </main>
 
-  <script type="module" src="./scripts/reservation.js?v=20260825-self-period-limit"></script>
+  <script type="module" src="./scripts/reservation.js?v=20261214-laboratory-name"></script>
 </body>
 </html>

@@ -78,6 +78,7 @@ create table if not exists public.reservations (
   department text not null,
   student_id text not null,
   headcount integer not null,
+  laboratory_name text,
   purpose text not null,
   equipment text not null default '',
   start_at timestamptz not null,
