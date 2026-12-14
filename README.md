@@ -8,7 +8,7 @@
 - `login.html`: 이메일 로그인 및 회원가입
 - `reservation.html`: 지도교수님 연구실, 602·603·702·703·704·705·708호 선택과 주말 포함 최대 14일 기간 예약
 - `my-reservation.html`: 내 예약 기간, 날짜별 안전수칙·당일 퇴실, 이용확인서
-- `admin.html`: 사용자와 전체 예약 관리, 관리자 예약 날짜 변경
+- `admin.html`: 기간 예약 연결 막대, 전체 예약 관리, 날짜 변경 및 완전 삭제
 - `suggestions.html`: 제목·가린 작성자 공개, 작성자 삭제 및 비공개 사진 첨부
 - `styles/style.css`: 전체 공통 디자인
 - `scripts`: Supabase 연결과 페이지 기능
@@ -17,6 +17,7 @@
 - `supabase-graduate-date-range.sql`: 졸업생용 지도교수·연구실명·호실별 주말 포함 기간 예약 저장 함수와 검증
 - `supabase-daily-checkout.sql`: 예약 날짜별 안전수칙 확인과 당일 퇴실 저장 기능
 - `supabase-admin-reservation-date-edit.sql`: 관리자 전용 예약 시작일·종료일 변경 함수
+- `supabase-admin-reservation-delete.sql`: 관리자 전용 예약 및 연결 데이터 완전 삭제 함수
 - `supabase-remove-certificate-requirement.sql`: 수료증 제출·인증 절차 제거 및 기존 예약 상태 전환
 
 ## 최초 설정
@@ -40,8 +41,9 @@
    15. `supabase-daily-checkout.sql`
    16. `supabase-admin-reservation-date-edit.sql`
    17. `supabase-remove-certificate-requirement.sql`
+   18. `supabase-admin-reservation-delete.sql`
 3. 신규 프로젝트에서는 `supabase-fix-usage-reports-created-at.sql`과 `supabase-manual-usage-report-approval.sql`을 실행하지 않습니다.
-   이전 버전에서 SQL을 이미 실행했다면 `supabase-graduate-date-range.sql`, `supabase-admin-reservation-date-edit.sql`, `supabase-daily-checkout.sql`, `supabase-reservation-approval-workflow.sql`을 최신 파일로 다시 실행합니다. 주말 포함 최대 14일 예약과 자동 승인이 적용되며 기존 예약 데이터는 삭제되지 않습니다.
+   이전 버전에서 SQL을 이미 실행했다면 `supabase-graduate-date-range.sql`, `supabase-admin-reservation-date-edit.sql`, `supabase-daily-checkout.sql`, `supabase-reservation-approval-workflow.sql`, `supabase-admin-reservation-delete.sql`을 최신 파일로 다시 실행합니다. 주말 포함 최대 14일 예약, 자동 승인과 관리자 완전 삭제가 적용됩니다. SQL 실행만으로 기존 예약 데이터가 삭제되지는 않습니다.
    기존 프로젝트에는 아직 실행하지 않은 최신 기능 SQL만 한 번씩 실행하면 됩니다.
    관리자 날짜 변경 기능을 추가하거나 중복 날짜 변경을 허용할 때는 최신 `supabase-admin-reservation-date-edit.sql`을 한 번 실행합니다.
    수료증 제출·인증 절차를 제거할 때는 `supabase-remove-certificate-requirement.sql`을 한 번 실행합니다.
@@ -66,6 +68,7 @@
 3. 사용자는 예약 이용 종료 후 이용확인서를 제출합니다.
 4. 관리자는 이용확인서 파일이 없어도 승인할 수 있으며, 승인하면 사용자는 다음 예약을 신청할 수 있습니다. 승인 취소 시 다음 예약 제한이 다시 적용됩니다.
 5. 이용확인서는 관리자 상세화면에서 바로 보거나 내려받을 수 있습니다.
+6. 관리자는 예약 상세화면에서 예약과 연결된 참여자·퇴실 기록·이용확인서를 완전히 삭제할 수 있습니다. 삭제 전 `삭제` 문구를 직접 입력해야 하며 삭제 후에는 복구할 수 없습니다.
 
 ## GitHub Pages 반영
 

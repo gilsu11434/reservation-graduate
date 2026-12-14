@@ -136,6 +136,15 @@ reservationDetailDialog.addEventListener("close", () => {
 });
 
 reservationDetailContent.addEventListener("click", async (event) => {
+  const deleteReservationButton = event.target.closest(
+    "[data-delete-reservation]"
+  );
+
+  if (deleteReservationButton) {
+    await deleteReservationPermanently(deleteReservationButton);
+    return;
+  }
+
   const downloadButton = event.target.closest(
     "[data-download-bucket]"
   );
@@ -539,6 +548,68 @@ async function reviewReservation(button) {
 
   await loadReservations();
   openReservationDetails(reservationId);
+}
+
+async function deleteReservationPermanently(button) {
+  const reservationId = button.dataset.deleteReservation;
+  const reservation = allReservations.find(
+    (item) => String(item.id) === String(reservationId)
+  );
+
+  if (!reservation) {
+    showMessage("삭제할 예약정보를 찾지 못했습니다.", true);
+    return;
+  }
+
+  const requesterName = reservation.requester_name || "이름 없음";
+  const confirmation = prompt(
+    `${requesterName}님의 예약을 완전히 삭제합니다.\n` +
+    "참여자, 퇴실 기록, 이용확인서 정보도 함께 삭제되며 복구할 수 없습니다.\n\n" +
+    "계속하려면 '삭제'를 입력해 주세요.",
+    ""
+  );
+
+  if (confirmation !== "삭제") {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "완전 삭제 중...";
+
+  try {
+    const reportPaths = normalizeRelatedRows(
+      reservation.usage_reports
+    )
+      .map((report) => report.file_path)
+      .filter(Boolean);
+
+    if (reportPaths.length > 0) {
+      const { error: storageError } = await supabase.storage
+        .from("usage-reports")
+        .remove(reportPaths);
+
+      if (storageError) {
+        throw new Error(`이용확인서 파일 삭제 오류: ${storageError.message}`);
+      }
+    }
+
+    const { error } = await supabase.rpc(
+      "admin_delete_reservation",
+      { p_reservation_id: reservationId }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    closeReservationDetails();
+    await loadReservations();
+    showMessage(`${requesterName}님의 예약을 완전히 삭제했습니다.`);
+  } catch (error) {
+    showMessage(`예약 완전 삭제 오류: ${error.message}`, true);
+    button.disabled = false;
+    button.textContent = "예약 완전 삭제";
+  }
 }
 
 async function reviewUsageReport(button) {
@@ -1040,6 +1111,21 @@ function openReservationDetails(reservationId) {
           `
       }
     </section>
+
+    <section class="admin-detail-section admin-danger-zone">
+      <div class="admin-detail-section-heading">
+        <h3>예약 완전 삭제</h3>
+        <span>복구할 수 없음</span>
+      </div>
+      <p>
+        예약정보와 연결된 참여자, 날짜별 퇴실 기록, 이용확인서 정보와 파일을 모두 삭제합니다.
+      </p>
+      <button
+        type="button"
+        class="danger-button admin-delete-reservation-button"
+        data-delete-reservation="${escapeHtml(reservation.id)}"
+      >예약 완전 삭제</button>
+    </section>
   `;
 
   document.body.classList.add("modal-open");
@@ -1105,6 +1191,153 @@ function groupReservationsByDate() {
   return grouped;
 }
 
+function buildDateRangeSegments(firstWeekday, daysInMonth) {
+  const monthStartKey = makeDateKey(visibleYear, visibleMonth, 1);
+  const monthEndKey = makeDateKey(
+    visibleYear,
+    visibleMonth,
+    daysInMonth
+  );
+  const segments = [];
+
+  allReservations
+    .filter(
+      (reservation) =>
+        reservation.status !== "cancelled" &&
+        isDateRangeReservation(reservation)
+    )
+    .sort((first, second) => {
+      const startDifference =
+        new Date(first.start_at) - new Date(second.start_at);
+
+      if (startDifference !== 0) {
+        return startDifference;
+      }
+
+      return String(first.id).localeCompare(String(second.id));
+    })
+    .forEach((reservation) => {
+      const reservationStartKey = getReservationDateKey(reservation);
+      const reservationEndKey = getReservationEndDateKey(reservation);
+
+      if (
+        reservationEndKey < monthStartKey ||
+        reservationStartKey > monthEndKey
+      ) {
+        return;
+      }
+
+      const visibleStartKey = reservationStartKey < monthStartKey
+        ? monthStartKey
+        : reservationStartKey;
+      const visibleEndKey = reservationEndKey > monthEndKey
+        ? monthEndKey
+        : reservationEndKey;
+      const visibleEndDay = Number(visibleEndKey.slice(8, 10));
+      let segmentStartDay = Number(visibleStartKey.slice(8, 10));
+
+      while (segmentStartDay <= visibleEndDay) {
+        const startCellIndex = firstWeekday + segmentStartDay - 1;
+        const weekIndex = Math.floor(startCellIndex / 7);
+        const startColumn = (startCellIndex % 7) + 1;
+        const availableColumns = 8 - startColumn;
+        const segmentEndDay = Math.min(
+          visibleEndDay,
+          segmentStartDay + availableColumns - 1
+        );
+        const endCellIndex = firstWeekday + segmentEndDay - 1;
+        const endColumn = (endCellIndex % 7) + 1;
+        const segmentStartKey = makeDateKey(
+          visibleYear,
+          visibleMonth,
+          segmentStartDay
+        );
+        const segmentEndKey = makeDateKey(
+          visibleYear,
+          visibleMonth,
+          segmentEndDay
+        );
+
+        segments.push({
+          reservation,
+          weekIndex,
+          startColumn,
+          endColumn,
+          continuesBefore: segmentStartKey !== reservationStartKey,
+          continuesAfter: segmentEndKey !== reservationEndKey,
+          lane: 0
+        });
+
+        segmentStartDay = segmentEndDay + 1;
+      }
+    });
+
+  const laneEndsByWeek = new Map();
+  const laneCountsByWeek = new Map();
+
+  segments
+    .sort((first, second) =>
+      first.weekIndex - second.weekIndex ||
+      first.startColumn - second.startColumn ||
+      second.endColumn - first.endColumn ||
+      String(first.reservation.id).localeCompare(
+        String(second.reservation.id)
+      )
+    )
+    .forEach((segment) => {
+      const laneEnds = laneEndsByWeek.get(segment.weekIndex) ?? [];
+      let lane = laneEnds.findIndex(
+        (lastColumn) => segment.startColumn > lastColumn
+      );
+
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(segment.endColumn);
+      } else {
+        laneEnds[lane] = segment.endColumn;
+      }
+
+      segment.lane = lane;
+      laneEndsByWeek.set(segment.weekIndex, laneEnds);
+      laneCountsByWeek.set(
+        segment.weekIndex,
+        Math.max(laneCountsByWeek.get(segment.weekIndex) ?? 0, lane + 1)
+      );
+    });
+
+  return { segments, laneCountsByWeek };
+}
+
+function renderDateRangeSegment(segment) {
+  const { reservation } = segment;
+  const requesterName = reservation.requester_name || "이름 없음";
+  const roomLabel = formatRoomNumber(reservation.room_number);
+  const rangeLabel = formatReservationDateRange(reservation);
+  const classes = ["calendar-range-bar"];
+
+  if (segment.continuesBefore) {
+    classes.push("continues-before");
+  }
+
+  if (segment.continuesAfter) {
+    classes.push("continues-after");
+  }
+
+  return `
+    <button
+      type="button"
+      class="${classes.join(" ")}"
+      data-reservation-id="${escapeHtml(reservation.id)}"
+      style="--range-lane: ${segment.lane}; grid-column: ${segment.startColumn} / span ${segment.endColumn - segment.startColumn + 1}; grid-row: ${segment.weekIndex + 2};"
+      aria-label="${escapeHtml(requesterName)} ${escapeHtml(roomLabel)} ${escapeHtml(rangeLabel)} 기간 예약 상세정보 보기"
+      title="${escapeHtml(requesterName)} · ${escapeHtml(roomLabel)} · ${escapeHtml(rangeLabel)}"
+    >
+      <strong>${escapeHtml(requesterName)}</strong>
+      <span>${escapeHtml(roomLabel)} · 기간 예약</span>
+    </button>
+  `;
+}
+
 function renderReservation(reservation) {
   const requesterName =
     reservation.requester_name || "이름 없음";
@@ -1166,6 +1399,10 @@ function renderCalendar() {
   );
   const numberOfCells = numberOfWeeks * 7;
   const calendarCells = [];
+  const {
+    segments: dateRangeSegments,
+    laneCountsByWeek
+  } = buildDateRangeSegments(firstWeekday, daysInMonth);
 
   calendarMonthLabel.textContent =
     `${visibleYear}년 ${visibleMonth}월`;
@@ -1187,11 +1424,14 @@ function renderCalendar() {
 
   for (let index = 0; index < numberOfCells; index += 1) {
     const day = index - firstWeekday + 1;
+    const weekIndex = Math.floor(index / 7);
+    const rangeLaneCount = laneCountsByWeek.get(weekIndex) ?? 0;
 
     if (day < 1 || day > daysInMonth) {
       calendarCells.push(`
         <div
           class="admin-calendar-day is-outside-month"
+          style="--range-lanes: ${rangeLaneCount};"
           aria-hidden="true"
         ></div>
       `);
@@ -1221,6 +1461,7 @@ function renderCalendar() {
     calendarCells.push(`
       <section
         class="${dayClasses.join(" ")}"
+        style="--range-lanes: ${rangeLaneCount};"
         aria-label="${visibleYear}년 ${visibleMonth}월 ${day}일, 예약 ${dayReservations.length}건"
       >
         <div class="admin-calendar-date">
@@ -1228,11 +1469,18 @@ function renderCalendar() {
           ${dateKey === todayKey ? "<small>오늘</small>" : ""}
         </div>
         <div class="calendar-reservation-list">
-          ${dayReservations.map(renderReservation).join("")}
+          ${dayReservations
+            .filter((reservation) => !isDateRangeReservation(reservation))
+            .map(renderReservation)
+            .join("")}
         </div>
       </section>
     `);
   }
+
+  calendarCells.push(
+    dateRangeSegments.map(renderDateRangeSegment).join("")
+  );
 
   calendar.innerHTML = calendarCells.join("");
 }
