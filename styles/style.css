@@ -516,6 +516,20 @@ input[type="file"]::file-selector-button {
   accent-color: var(--brand);
 }
 
+.responsibility-consent {
+  border-color: #e8c5c1;
+  color: #a24740;
+  background: #fff9f8;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.responsibility-consent input {
+  margin-top: 4px;
+  accent-color: #a24740;
+}
+
 .reservation-rules-notice {
   padding: 18px 20px;
   border: 1px solid #f1d3a8;

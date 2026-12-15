@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="학부실험실 온라인 예약 신청">
   <title>호실 예약 - 학부실험실</title>
-  <link rel="stylesheet" href="./styles/style.css?v=20260813-split-date-fields">
+  <link rel="stylesheet" href="./styles/style.css?v=20261215-lab-responsibility-consent">
 </head>
 <body>
   <header class="app-header">
@@ -211,6 +211,11 @@
               <span>이용수칙과 파손·분실 책임 규정을 확인하고 동의합니다.</span>
             </label>
 
+            <label class="checkbox-label responsibility-consent field-full">
+              <input id="laboratory-responsibility-agreed" type="checkbox" required>
+              <span>반드시 지도 교수님의 확인이 필요하며, 실험실 및 기자재 파손 또는 분실에 대한 책임은 해당 연구실에 있음을 동의해야 합니다.</span>
+            </label>
+
             <section
               class="reservation-rules-notice field-full"
               aria-labelledby="reservation-rules-title"
@@ -245,6 +250,6 @@
     </div>
   </main>
 
-  <script type="module" src="./scripts/reservation.js?v=20261215-room-date-overlap-block"></script>
+  <script type="module" src="./scripts/reservation.js?v=20261215-lab-responsibility-consent"></script>
 </body>
 </html>

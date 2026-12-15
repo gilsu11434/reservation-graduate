@@ -23,6 +23,9 @@ const laboratoryNameInput = document.getElementById("laboratory-name");
 const roomNumberInput = document.getElementById("room-number");
 const roomButtons = document.querySelectorAll("[data-room-number]");
 const rulesAgreedInput = document.getElementById("rules-agreed");
+const laboratoryResponsibilityAgreedInput = document.getElementById(
+  "laboratory-responsibility-agreed"
+);
 const reservationMessage = document.getElementById("reservation-message");
 
 const reservationCalendar = document.getElementById("reservation-calendar");
@@ -836,7 +839,9 @@ function collectReservationValues() {
     roomNumber: selectedRoomNumber,
     startDate: selectedStartDate,
     endDate: selectedEndDate,
-    rulesAgreed: rulesAgreedInput.checked
+    rulesAgreed: rulesAgreedInput.checked,
+    laboratoryResponsibilityAgreed:
+      laboratoryResponsibilityAgreedInput.checked
   };
 
   const requiredFields = [
@@ -913,6 +918,13 @@ function collectReservationValues() {
     );
   }
 
+  if (!values.laboratoryResponsibilityAgreed) {
+    throw createReservationValidationError(
+      "지도 교수님 확인과 해당 연구실의 파손·분실 책임에 동의해 주세요.",
+      laboratoryResponsibilityAgreedInput
+    );
+  }
+
   return values;
 }
 
@@ -964,7 +976,8 @@ reservationForm.addEventListener("submit", async (event) => {
         p_room_number: Number(values.roomNumber),
         p_start_date: values.startDate,
         p_end_date: values.endDate,
-        p_rules_agreed: values.rulesAgreed
+        p_rules_agreed:
+          values.rulesAgreed && values.laboratoryResponsibilityAgreed
       }
     );
 
