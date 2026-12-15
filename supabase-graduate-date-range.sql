@@ -1,6 +1,6 @@
 -- reservation-graduate 전용 날짜 기간 예약 기능
 -- 기존 SQL 14개를 모두 실행한 뒤 Supabase SQL Editor에서 이 파일 전체를 실행하세요.
--- 이전 버전을 이미 실행한 프로젝트도 다른 사용자 간 중복 허용, 본인 기간 중복 제한과 최신 호실 목록 적용을 위해 이 파일을 다시 실행해야 합니다.
+-- 이전 버전을 이미 실행한 프로젝트도 같은 호실 날짜 중복 제한, 본인 기간 중복 제한과 최신 호실 목록 적용을 위해 이 파일을 다시 실행해야 합니다.
 -- 기존 예약은 시간 예약(hourly)으로 보존하며 삭제하지 않습니다.
 
 begin;
@@ -86,8 +86,8 @@ on public.reservation_members;
 drop trigger if exists trigger_enforce_participant_weekly_limit
 on public.reservation_members;
 
--- 다른 사용자의 예약은 막지 않고, 로그인한 본인의 예약 날짜만 반환합니다.
--- 호실과 관계없이 본인의 예약 기간에는 새 예약을 선택할 수 없습니다.
+-- 선택한 호실의 모든 예약과 로그인한 본인의 다른 호실 예약을 반환합니다.
+-- 같은 호실의 예약 날짜 또는 본인의 예약 기간에는 새 예약을 선택할 수 없습니다.
 create or replace function public.get_graduate_room_blocked_slots(
   p_room_number integer,
   p_from timestamptz,
@@ -120,7 +120,10 @@ begin
   from public.reservations as reservation
   join public.teams as team
     on team.id = reservation.team_id
-  where team.leader_id = auth.uid()
+  where (
+      reservation.room_number = p_room_number
+      or team.leader_id = auth.uid()
+    )
     and reservation.status::text <> 'cancelled'
     and reservation.start_at < p_to
     and reservation.effective_end_at > p_from
@@ -140,7 +143,7 @@ grant execute on function public.get_graduate_room_blocked_slots(
   timestamptz
 ) to authenticated;
 
--- 다른 사용자의 예약과는 기간이 겹칠 수 있지만,
+-- 같은 호실은 예약자가 달라도 날짜가 겹칠 수 없습니다.
 -- 한 사용자는 호실에 관계없이 같은 기간에 하나의 예약만 가질 수 있습니다.
 create or replace function public.enforce_graduate_single_active_period()
 returns trigger
@@ -170,12 +173,38 @@ begin
   v_start_date := (new.start_at at time zone 'Asia/Seoul')::date;
   v_end_date := (new.end_at at time zone 'Asia/Seoul')::date;
 
+  if new.room_number is not null then
+    perform pg_advisory_xact_lock(
+      hashtextextended(
+        'graduate-room-date-range-' || new.room_number::text,
+        0
+      )
+    );
+  end if;
+
   perform pg_advisory_xact_lock(
     hashtextextended(
       'graduate-user-date-range-' || v_leader_id::text,
       0
     )
   );
+
+  if new.room_number is not null and exists (
+    select 1
+    from public.reservations as other_reservation
+    where other_reservation.id is distinct from new.id
+      and other_reservation.room_number = new.room_number
+      and other_reservation.status::text <> 'cancelled'
+      and (
+        other_reservation.start_at at time zone 'Asia/Seoul'
+      )::date <= v_end_date
+      and (
+        other_reservation.end_at at time zone 'Asia/Seoul'
+      )::date >= v_start_date
+  ) then
+    raise exception '선택한 호실은 해당 기간에 이미 예약되어 있습니다. 겹치지 않는 날짜를 선택해 주세요.'
+      using errcode = '23P01';
+  end if;
 
   if exists (
     select 1
@@ -207,7 +236,7 @@ drop trigger if exists trigger_enforce_graduate_single_active_period
 on public.reservations;
 
 create trigger trigger_enforce_graduate_single_active_period
-before insert or update of team_id, start_at, end_at
+before insert or update of team_id, room_number, start_at, end_at, status
 on public.reservations
 for each row
 execute function public.enforce_graduate_single_active_period();

@@ -50,9 +50,9 @@ const dateRangeMessage = document.getElementById("date-range-message");
 let currentUser = null;
 let currentTeamId = null;
 let currentProfile = null;
-let ownBookedSlots = [];
-let ownBookedSlotsLoaded = false;
-let ownBookedSlotsLoadFailed = false;
+let blockedSlots = [];
+let blockedSlotsLoaded = false;
+let blockedSlotsLoadFailed = false;
 let calendarMinimumDate = null;
 let calendarMaximumDate = null;
 let calendarViewDate = null;
@@ -60,7 +60,7 @@ let selectedStartDate = "";
 let selectedEndDate = "";
 let activeDateField = "start";
 let selectedRoomNumber = "";
-let ownBookedSlotsRequestId = 0;
+let blockedSlotsRequestId = 0;
 let professorNameComposing = false;
 let laboratoryNameComposing = false;
 let activeReservationErrorInput = null;
@@ -195,10 +195,10 @@ function syncRoomSelection() {
 
 function resetRoomSelection() {
   selectedRoomNumber = "";
-  ownBookedSlots = [];
-  ownBookedSlotsLoaded = false;
-  ownBookedSlotsLoadFailed = false;
-  ownBookedSlotsRequestId += 1;
+  blockedSlots = [];
+  blockedSlotsLoaded = false;
+  blockedSlotsLoadFailed = false;
+  blockedSlotsRequestId += 1;
   syncRoomSelection();
   resetDateRangeSelection();
   renderReservationCalendar();
@@ -228,7 +228,7 @@ async function selectRoomNumber(roomNumber) {
   }
 
   resetDateRangeSelection();
-  await loadOwnBookedSlots(roomNumber);
+  await loadBlockedSlots(roomNumber);
 }
 
 function sanitizeProfessorName(value) {
@@ -461,13 +461,13 @@ function moveCalendarMonth(direction) {
   renderReservationCalendar();
 }
 
-function isDateBookedByCurrentUser(dateValue) {
+function isDateBlocked(dateValue) {
   const dayStart = new Date(`${dateValue}T00:00:00+09:00`).getTime();
   const dayEnd = new Date(
     `${addDays(dateValue, 1)}T00:00:00+09:00`
   ).getTime();
 
-  return ownBookedSlots.some((slot) => {
+  return blockedSlots.some((slot) => {
     const bookedStart = new Date(slot.start_at).getTime();
     const bookedEnd = new Date(
       slot.effective_end_at ?? slot.end_at
@@ -489,17 +489,17 @@ function getDateStatus(dateValue) {
     return { available: false, label: "호실 선택 필요" };
   }
 
-  if (!ownBookedSlotsLoaded) {
+  if (!blockedSlotsLoaded) {
     return {
       available: false,
-      label: ownBookedSlotsLoadFailed
-        ? "내 예약 확인 실패"
-        : "내 예약 확인 중"
+      label: blockedSlotsLoadFailed
+        ? "예약 현황 확인 실패"
+        : "예약 현황 확인 중"
     };
   }
 
-  if (isDateBookedByCurrentUser(dateValue)) {
-    return { available: false, label: "본인 예약 날짜" };
+  if (isDateBlocked(dateValue)) {
+    return { available: false, label: "예약 불가 날짜" };
   }
 
   return { available: true, label: "예약 가능" };
@@ -524,8 +524,8 @@ function validateDateRange(startDate, endDate) {
   );
 
   if (unavailableDate) {
-    const unavailableReason = isDateBookedByCurrentUser(unavailableDate)
-      ? "이미 본인이 예약한 기간과 겹칩니다. 호실에 관계없이 같은 기간에는 하나의 예약만 신청할 수 있습니다."
+    const unavailableReason = isDateBlocked(unavailableDate)
+      ? "선택한 호실에 이미 예약이 있거나 본인의 다른 예약 기간과 겹칩니다."
       : "예약 가능 기간 밖의 날짜를 포함하지 않도록 다시 선택해 주세요.";
 
     return {
@@ -615,12 +615,12 @@ function syncDateRangeSelection() {
 
     if (!selectedRoomNumber) {
       dateRangeMessage.textContent = "사용할 호실을 먼저 선택해 주세요.";
-    } else if (ownBookedSlotsLoadFailed) {
+    } else if (blockedSlotsLoadFailed) {
       dateRangeMessage.textContent =
-        "본인 예약 날짜를 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
+        "예약 현황을 불러오지 못했습니다. 페이지를 새로고침해 주세요.";
       dateRangeMessage.classList.add("error");
-    } else if (!ownBookedSlotsLoaded) {
-      dateRangeMessage.textContent = "본인 예약 날짜를 확인하고 있습니다.";
+    } else if (!blockedSlotsLoaded) {
+      dateRangeMessage.textContent = "선택한 호실의 예약 현황을 확인하고 있습니다.";
     } else {
       dateRangeMessage.textContent = "시작 날짜를 선택해 주세요.";
     }
@@ -717,15 +717,15 @@ function renderReservationCalendar() {
   });
 }
 
-async function loadOwnBookedSlots(roomNumber = selectedRoomNumber) {
+async function loadBlockedSlots(roomNumber = selectedRoomNumber) {
   if (!roomNumber) {
     resetRoomSelection();
     return;
   }
 
-  const requestId = ++ownBookedSlotsRequestId;
-  ownBookedSlotsLoaded = false;
-  ownBookedSlotsLoadFailed = false;
+  const requestId = ++blockedSlotsRequestId;
+  blockedSlotsLoaded = false;
+  blockedSlotsLoadFailed = false;
   syncDateRangeSelection();
   renderReservationCalendar();
 
@@ -741,20 +741,20 @@ async function loadOwnBookedSlots(roomNumber = selectedRoomNumber) {
   );
 
   if (
-    requestId !== ownBookedSlotsRequestId ||
+    requestId !== blockedSlotsRequestId ||
     roomNumber !== selectedRoomNumber
   ) {
     return;
   }
 
   if (error) {
-    ownBookedSlots = [];
-    ownBookedSlotsLoadFailed = true;
-    ownBookedSlotsLoaded = false;
+    blockedSlots = [];
+    blockedSlotsLoadFailed = true;
+    blockedSlotsLoaded = false;
   } else {
-    ownBookedSlots = data ?? [];
-    ownBookedSlotsLoaded = true;
-    ownBookedSlotsLoadFailed = false;
+    blockedSlots = data ?? [];
+    blockedSlotsLoaded = true;
+    blockedSlotsLoadFailed = false;
   }
 
   resetDateRangeSelection();

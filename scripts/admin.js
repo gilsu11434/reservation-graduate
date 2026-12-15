@@ -1018,7 +1018,7 @@ function openReservationDetails(reservationId) {
             </div>
             <p class="admin-date-edit-help">
               ${isDateRange
-                ? "다른 사용자의 예약과는 겹칠 수 있지만, 같은 예약자의 다른 예약 기간과는 겹칠 수 없습니다."
+                ? "같은 호실의 다른 예약 또는 같은 예약자의 다른 예약 기간과는 날짜가 겹칠 수 없습니다."
                 : "기존 시간 예약은 시작 날짜와 종료 날짜를 같은 날로 선택해 주세요."}
             </p>
             <p
