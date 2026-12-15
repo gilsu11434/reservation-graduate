@@ -125,6 +125,68 @@ calendar.addEventListener("click", (event) => {
   );
 });
 
+function setRelatedRangeBarHighlight(reservationId, highlighted) {
+  calendar
+    .querySelectorAll(".calendar-range-bar[data-reservation-id]")
+    .forEach((bar) => {
+      if (bar.dataset.reservationId === reservationId) {
+        bar.classList.toggle("is-related-hover", highlighted);
+      }
+    });
+}
+
+calendar.addEventListener("mouseover", (event) => {
+  const rangeBar = event.target.closest(".calendar-range-bar");
+
+  if (rangeBar) {
+    setRelatedRangeBarHighlight(rangeBar.dataset.reservationId, true);
+  }
+});
+
+calendar.addEventListener("mouseout", (event) => {
+  const rangeBar = event.target.closest(".calendar-range-bar");
+
+  if (!rangeBar) {
+    return;
+  }
+
+  const relatedBar = event.relatedTarget instanceof Element
+    ? event.relatedTarget.closest(".calendar-range-bar")
+    : null;
+
+  if (relatedBar?.dataset.reservationId === rangeBar.dataset.reservationId) {
+    return;
+  }
+
+  setRelatedRangeBarHighlight(rangeBar.dataset.reservationId, false);
+});
+
+calendar.addEventListener("focusin", (event) => {
+  const rangeBar = event.target.closest(".calendar-range-bar");
+
+  if (rangeBar) {
+    setRelatedRangeBarHighlight(rangeBar.dataset.reservationId, true);
+  }
+});
+
+calendar.addEventListener("focusout", (event) => {
+  const rangeBar = event.target.closest(".calendar-range-bar");
+
+  if (!rangeBar) {
+    return;
+  }
+
+  const relatedBar = event.relatedTarget instanceof Element
+    ? event.relatedTarget.closest(".calendar-range-bar")
+    : null;
+
+  if (relatedBar?.dataset.reservationId === rangeBar.dataset.reservationId) {
+    return;
+  }
+
+  setRelatedRangeBarHighlight(rangeBar.dataset.reservationId, false);
+});
+
 reservationDetailDialog.addEventListener("click", (event) => {
   if (event.target === reservationDetailDialog) {
     closeReservationDetails();
@@ -169,6 +231,39 @@ reservationDetailContent.addEventListener("click", async (event) => {
 
   if (reportDecisionButton) {
     await reviewUsageReport(reportDecisionButton);
+  }
+});
+
+reservationDetailContent.addEventListener("input", (event) => {
+  const confirmationInput = event.target.closest(
+    "[data-delete-reservation-confirmation]"
+  );
+
+  if (!confirmationInput) {
+    return;
+  }
+
+  const dangerZone = confirmationInput.closest(".admin-danger-zone");
+  const deleteButton = dangerZone?.querySelector(
+    "[data-delete-reservation]"
+  );
+  const message = dangerZone?.querySelector(
+    "[data-delete-reservation-message]"
+  );
+  const confirmed = confirmationInput.value.trim() === "삭제";
+
+  if (deleteButton) {
+    deleteButton.disabled = !confirmed;
+  }
+
+  if (message) {
+    message.textContent = confirmationInput.value && !confirmed
+      ? "완전 삭제하려면 '삭제'를 정확히 입력해 주세요."
+      : "";
+    message.classList.toggle(
+      "error",
+      Boolean(confirmationInput.value && !confirmed)
+    );
   }
 });
 
@@ -562,19 +657,30 @@ async function deleteReservationPermanently(button) {
   }
 
   const requesterName = reservation.requester_name || "이름 없음";
-  const confirmation = prompt(
-    `${requesterName}님의 예약을 완전히 삭제합니다.\n` +
-    "참여자, 퇴실 기록, 이용확인서 정보도 함께 삭제되며 복구할 수 없습니다.\n\n" +
-    "계속하려면 '삭제'를 입력해 주세요.",
-    ""
+  const dangerZone = button.closest(".admin-danger-zone");
+  const confirmationInput = dangerZone?.querySelector(
+    "[data-delete-reservation-confirmation]"
+  );
+  const inlineMessage = dangerZone?.querySelector(
+    "[data-delete-reservation-message]"
   );
 
-  if (confirmation !== "삭제") {
+  if (confirmationInput?.value.trim() !== "삭제") {
+    if (inlineMessage) {
+      inlineMessage.textContent =
+        "완전 삭제하려면 '삭제'를 정확히 입력해 주세요.";
+      inlineMessage.classList.add("error");
+    }
     return;
   }
 
   button.disabled = true;
   button.textContent = "완전 삭제 중...";
+
+  if (inlineMessage) {
+    inlineMessage.textContent = "예약과 연결 데이터를 삭제하고 있습니다.";
+    inlineMessage.classList.remove("error", "success");
+  }
 
   try {
     const reportPaths = normalizeRelatedRows(
@@ -606,7 +712,21 @@ async function deleteReservationPermanently(button) {
     await loadReservations();
     showMessage(`${requesterName}님의 예약을 완전히 삭제했습니다.`);
   } catch (error) {
-    showMessage(`예약 완전 삭제 오류: ${error.message}`, true);
+    const normalizedMessage = String(error.message ?? "").toLowerCase();
+    const errorMessage =
+      normalizedMessage.includes("admin_delete_reservation") &&
+      normalizedMessage.includes("schema cache")
+        ? "삭제 함수가 Supabase에 설치되지 않았습니다. SQL Editor에서 supabase-admin-reservation-delete.sql을 실행한 뒤 다시 시도해 주세요."
+        : `예약 완전 삭제 오류: ${error.message}`;
+
+    if (inlineMessage) {
+      inlineMessage.textContent = errorMessage;
+      inlineMessage.classList.remove("success");
+      inlineMessage.classList.add("error");
+    } else {
+      alert(errorMessage);
+    }
+
     button.disabled = false;
     button.textContent = "예약 완전 삭제";
   }
@@ -1120,11 +1240,27 @@ function openReservationDetails(reservationId) {
       <p>
         예약정보와 연결된 참여자, 날짜별 퇴실 기록, 이용확인서 정보와 파일을 모두 삭제합니다.
       </p>
+      <label class="admin-delete-confirmation-field">
+        확인 문구
+        <input
+          type="text"
+          autocomplete="off"
+          placeholder="삭제"
+          data-delete-reservation-confirmation
+        >
+      </label>
       <button
         type="button"
         class="danger-button admin-delete-reservation-button"
         data-delete-reservation="${escapeHtml(reservation.id)}"
+        disabled
       >예약 완전 삭제</button>
+      <p
+        class="form-message admin-delete-reservation-message"
+        data-delete-reservation-message
+        role="status"
+        aria-live="polite"
+      ></p>
     </section>
   `;
 
@@ -1416,7 +1552,10 @@ function renderCalendar() {
           : "";
 
     calendarCells.push(`
-      <div class="admin-calendar-weekday${weekdayClass}">
+      <div
+        class="admin-calendar-weekday${weekdayClass}"
+        style="grid-column: ${index + 1}; grid-row: 1;"
+      >
         ${label}
       </div>
     `);
@@ -1431,7 +1570,7 @@ function renderCalendar() {
       calendarCells.push(`
         <div
           class="admin-calendar-day is-outside-month"
-          style="--range-lanes: ${rangeLaneCount};"
+          style="--range-lanes: ${rangeLaneCount}; grid-column: ${(index % 7) + 1}; grid-row: ${weekIndex + 2};"
           aria-hidden="true"
         ></div>
       `);
@@ -1461,7 +1600,7 @@ function renderCalendar() {
     calendarCells.push(`
       <section
         class="${dayClasses.join(" ")}"
-        style="--range-lanes: ${rangeLaneCount};"
+        style="--range-lanes: ${rangeLaneCount}; grid-column: ${(index % 7) + 1}; grid-row: ${weekIndex + 2};"
         aria-label="${visibleYear}년 ${visibleMonth}월 ${day}일, 예약 ${dayReservations.length}건"
       >
         <div class="admin-calendar-date">

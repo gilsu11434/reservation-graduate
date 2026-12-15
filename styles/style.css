@@ -2229,9 +2229,12 @@ input[type="file"]::file-selector-button {
   background: var(--surface);
 }
 
-.admin-calendar-day.is-outside-month,
-.admin-calendar-day.is-weekend {
+.admin-calendar-day.is-outside-month {
   background: #fafafa;
+}
+
+.admin-calendar-day.is-weekend {
+  background: var(--surface);
 }
 
 .admin-calendar-day.is-today {
@@ -2304,7 +2307,9 @@ input[type="file"]::file-selector-button {
   border-bottom-right-radius: 0;
 }
 
-.calendar-range-bar:hover {
+.calendar-range-bar:hover,
+.calendar-range-bar:focus-visible,
+.calendar-range-bar.is-related-hover {
   border-color: #789dc5;
   color: var(--brand-dark);
   background: #cfdfef;
@@ -2347,8 +2352,26 @@ input[type="file"]::file-selector-button {
   line-height: 1.65;
 }
 
+.admin-delete-confirmation-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.admin-delete-confirmation-field input {
+  border-color: #efb7b1;
+  background: #ffffff;
+}
+
 .admin-delete-reservation-button {
   width: 100%;
+}
+
+.admin-delete-reservation-message {
+  margin: 10px 0 0 !important;
 }
 
 .calendar-reservation-item {
